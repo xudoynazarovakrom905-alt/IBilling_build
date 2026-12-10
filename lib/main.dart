@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'package:ibilling/navigation_cubit.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_event.dart';
@@ -7,7 +9,14 @@ import 'package:ibilling/screens/contracts/home/main_screen.dart';
 import 'package:ibilling/screens/histories/history_bloc.dart';
 import 'package:ibilling/screens/single/saved_cubit.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://ewbqcvgnwiewbbdwgdzd.supabase.co',
+    anonKey: 'BU_YERGA_PUBLISHABLE_KEY',
+  );
+
   runApp(const MyApp());
 }
 
