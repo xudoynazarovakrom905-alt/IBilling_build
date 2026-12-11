@@ -2,7 +2,32 @@ import 'filter_config.dart';
 import 'filter_result.dart';
 
 class AppFilter {
-  // STATUS VA SANA BO'YICHA UMUMIY FILTRLASH
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+
+    final text = value.toString().trim();
+    if (text.isEmpty) return null;
+
+    // dd.MM.yyyy format
+    final parts = text.split('.');
+    if (parts.length == 3) {
+      final day = int.tryParse(parts[0]);
+      final month = int.tryParse(parts[1]);
+      final year = int.tryParse(parts[2]);
+
+      if (day != null && month != null && year != null) {
+        return DateTime.tryParse(
+          '${year.toString().padLeft(4, '0')}-'
+          '${month.toString().padLeft(2, '0')}-'
+          '${day.toString().padLeft(2, '0')}',
+        );
+      }
+    }
+
+    // ISO format
+    return DateTime.tryParse(text);
+  }
+
   static List<Map<String, dynamic>> apply({
     required List<Map<String, dynamic>> data,
     required FilterConfig config,
@@ -11,22 +36,22 @@ class AppFilter {
     required String dateKey,
   }) {
     return data.where((item) {
-      // STATUS BO'YICHA
+      // STATUS FILTER
       if (config.enableStatusFilter && result.hasStatusFilter) {
-        final itemStatus = item[statusKey]?.toString();
+        final itemStatus = item[statusKey]?.toString().trim().toLowerCase();
 
-        if (!result.statuses.contains(itemStatus)) {
+        final selectedStatuses = result.statuses
+            .map((status) => status.trim().toLowerCase())
+            .toList();
+
+        if (!selectedStatuses.contains(itemStatus)) {
           return false;
         }
       }
 
-      // SANA BO'YICHA
+      // DATE FILTER
       if (config.enableDateFilter && result.hasDateFilter) {
-        final itemDateValue = item[dateKey];
-
-        if (itemDateValue == null) return false;
-
-        final itemDate = DateTime.tryParse(itemDateValue.toString());
+        final itemDate = _parseDate(item[dateKey]);
 
         if (itemDate == null) return false;
 
@@ -57,7 +82,6 @@ class AppFilter {
     }).toList();
   }
 
-  // BIR NECHTA STATUS BO'YICHA FILTRLASH
   static List<Map<String, dynamic>> filterByStatuses({
     required List<Map<String, dynamic>> data,
     required String statusKey,

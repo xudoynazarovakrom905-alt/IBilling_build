@@ -4,6 +4,7 @@ import 'package:ibilling/screens/contracts/home/contracts_and_incoive_screen.dar
 
 import 'package:ibilling/screens/contracts/home/the_top_design.dart';
 import 'package:ibilling/screens/single/saved_cubit.dart';
+import 'package:ibilling/utils/date_formatter.dart';
 import 'package:ibilling/widgets/contract_detail_widget.dart';
 
 class SavedScreen extends StatelessWidget {
@@ -54,7 +55,7 @@ class SavedScreen extends StatelessWidget {
                         ccc: '№ ${contract['invoice'] ?? ''}',
                         ddd: contract['status']?.toString() ?? '',
                         eee: contract['invoices']?.toString() ?? '',
-                        date: contract['date']?.toString() ?? '',
+                        date: formatDate(contract['date']),
                       ),
                     );
                   },

@@ -5,8 +5,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ibilling/app_images.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_event.dart';
+import 'package:ibilling/screens/histories/history_bloc.dart';
+import 'package:ibilling/screens/histories/history_event.dart';
 import 'package:ibilling/screens/single/saved_cubit.dart';
 import 'package:ibilling/services/api_service.dart';
+import 'package:ibilling/utils/date_formatter.dart';
 import 'package:ibilling/widgets/bottom_buttons.dart';
 
 class ContractDetailWidget extends StatelessWidget {
@@ -110,13 +113,10 @@ class ContractDetailWidget extends StatelessWidget {
                       contract['address']?.toString() ?? '',
                     ),
                     _infoText(
-                      "Type of the organization:",
-                      contract['organizationType']?.toString() ?? '',
+                      "ITN/IEC of the organithation:",
+                      contract['inn']?.toString() ?? '',
                     ),
-                    _infoText(
-                      "Created at:",
-                      contract['createdAt']?.toString() ?? '',
-                    ),
+                    _infoText("Created at:", formatDate(contract['createdAt'])),
                   ],
                 ),
               ),
@@ -253,8 +253,7 @@ class ContractDetailWidget extends StatelessWidget {
                           amount: (item['amount'] ?? '').toString(),
                           invoice: '№ ${item['invoice'] ?? ''}',
                           invoices: (item['invoices'] ?? '').toString(),
-                          date: (item['createdAt'] ?? item['date'] ?? '')
-                              .toString(),
+                          date: formatDate(item['createdAt'] ?? item['date']),
                           status: status,
                           statusColor: _getStatusColor(status),
                         );
@@ -273,7 +272,6 @@ class ContractDetailWidget extends StatelessWidget {
     );
   }
 
-  // DELETE DIALOG
   Future<void> _showDeleteDialog(BuildContext context) async {
     final comment = await showDialog<String>(
       context: context,
@@ -282,18 +280,75 @@ class ContractDetailWidget extends StatelessWidget {
       },
     );
 
-    if (comment != null) {
-      debugPrint('CONTRACT DATA: $contract');
-      debugPrint('CONTRACT ID: ${contract['id']}');
-      final id = int.tryParse(contract['id'].toString());
+    if (comment == null || !context.mounted) return;
+
+    try {
+      final apiService = ApiService();
+
+      // contractNumber mavjud bo'lsa, bu invoice hisoblanadi.
+      final isInvoice = contract.containsKey('contractNumber');
+
+      // Kerakli API ro'yxatini olamiz.
+      final records = isInvoice
+          ? await apiService.getInvoices()
+          : await apiService.getContracts();
+
+      debugPrint('API RECORDS: $records');
+
+      // Detail oynasidagi number bo'yicha asl API yozuvini topamiz.
+      Map<String, dynamic>? apiRecord;
+
+      for (final item in records) {
+        final record = Map<String, dynamic>.from(item);
+
+        if (record['number'].toString() == contract['number'].toString()) {
+          apiRecord = record;
+          break;
+        }
+      }
+
+      if (apiRecord == null) {
+        throw Exception('Yozuv API dan topilmadi');
+      }
+
+      // Haqiqiy API ID sini olamiz.
+      final id = int.tryParse(apiRecord['id'].toString());
 
       if (id == null) {
-        debugPrint('Contract ID topilmadi');
-        return;
+        throw Exception('API yozuvida haqiqiy ID topilmadi');
       }
-      debugPrint('Delete comment: $comment');
-      context.read<ContractsBloc>().add(DeleteContract(id));
+
+      // Kerakli collection dan o'chiramiz.
+      if (isInvoice) {
+        await apiService.deleteInvoice(id);
+      } else {
+        await apiService.deleteContract(id);
+      }
+
+      if (!context.mounted) return;
+
+      // Agar yozuv Saved ichida bo'lsa, undan ham olib tashlaymiz.
+      final savedCubit = context.read<SavedCubit>();
+
+      for (final item in List<Map<String, dynamic>>.from(savedCubit.state)) {
+        if (item['number'].toString() == contract['number'].toString() &&
+            item.containsKey('contractNumber') == isInvoice) {
+          savedCubit.toggleSaved(item);
+          break;
+        }
+      }
+
+      // Asosiy ro'yxat va History ni yangilaymiz.
+      context.read<ContractsBloc>().add(LoadContracts());
+      context.read<HistoryBloc>().add(LoadHistory());
+
       Navigator.pop(context);
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("O'chirishda xatolik: $e")));
     }
   }
 

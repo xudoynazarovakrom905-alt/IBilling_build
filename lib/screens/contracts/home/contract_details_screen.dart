@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ibilling/utils/date_formatter.dart';
 
 class ContractDetailsScreen extends StatelessWidget {
   final Map<String, String> contract;
@@ -135,7 +136,7 @@ class ContractDetailsScreen extends StatelessWidget {
                           detailRow(
                             'Created at:',
                             contract['createdAt']?.isNotEmpty == true
-                                ? contract['createdAt']!
+                                ? formatDate(contract['createdAt'])
                                 : 'Not specified',
                           ),
                         ],
@@ -367,7 +368,7 @@ class ContractDetailsScreen extends StatelessWidget {
                 const Spacer(),
 
                 Text(
-                  item['date'] ?? '',
+                  formatDate(item['date']),
                   style: TextStyle(color: greyColor, fontSize: 12),
                 ),
               ],

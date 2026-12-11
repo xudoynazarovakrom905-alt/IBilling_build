@@ -8,6 +8,7 @@ import 'package:ibilling/screens/contracts/home/the_most_top_design.dart';
 import 'package:ibilling/screens/histories/history_bloc.dart';
 import 'package:ibilling/screens/histories/history_event.dart';
 import 'package:ibilling/screens/histories/history_state.dart';
+import 'package:ibilling/utils/date_formatter.dart';
 import 'package:ibilling/widgets/filter_widget.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -32,7 +33,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   // UNIVERSAL FILTER OYNASINI OCHISH
+
   Future<void> openFilter() async {
+    final currentState = context.read<HistoryBloc>().state;
+
+    final initialResult = currentState is HistoryLoaded
+        ? FilterResult(
+            statuses: currentState.selectedStatuses,
+            fromDate: currentState.fromDate,
+            toDate: currentState.toDate,
+          )
+        : null;
+
     final result = await Navigator.of(context).push<FilterResult>(
       MaterialPageRoute(
         builder: (_) => FilterWidget(
@@ -44,6 +56,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               'Rejected by Payme',
             ],
           ),
+          initialResult: initialResult,
         ),
       ),
     );
@@ -207,7 +220,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         'amount': item['amount']?.toString() ?? '',
                         'invoice': item['invoice']?.toString() ?? '',
                         'invoices': item['invoices']?.toString() ?? '',
-                        'date': item['date']?.toString() ?? '',
+                        'date': formatDate(item['date']),
                       });
                     },
                   );

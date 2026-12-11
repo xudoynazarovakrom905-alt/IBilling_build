@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import 'package:ibilling/app_images.dart';
-import 'package:ibilling/filter/filter_config.dart';
 import 'package:ibilling/widgets/contract_search_widget.dart';
-import 'package:ibilling/widgets/filter_widget.dart';
 
 class TheTopDesign extends StatelessWidget {
-  const TheTopDesign({super.key, required this.title});
+  const TheTopDesign({super.key, required this.title, this.onFilterTap});
 
   final String title;
+  final VoidCallback? onFilterTap;
 
   @override
   Widget build(BuildContext context) {
@@ -38,23 +38,7 @@ class TheTopDesign extends StatelessWidget {
 
             // FILTER ICON
             GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const FilterWidget(
-                      config: FilterConfig(
-                        statuses: [
-                          'Paid',
-                          'In process',
-                          'Rejected by IQ',
-                          'Rejected by Payme',
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              onTap: onFilterTap,
               child: SvgPicture.asset(AppImages.filter, width: 16, height: 16),
             ),
 

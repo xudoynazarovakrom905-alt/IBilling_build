@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:ibilling/filter/filter_config.dart';
+import 'package:ibilling/filter/filter_result.dart';
+import 'package:ibilling/utils/date_formatter.dart';
+import 'package:ibilling/widgets/filter_widget.dart';
+
 import 'package:ibilling/screens/contracts/bloc/contract_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_event.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_state.dart';
@@ -15,6 +20,37 @@ class ContractsScreen extends StatelessWidget {
   static const Color backgroundColor = Color.fromRGBO(20, 20, 22, 1);
   static const Color mainColor = Color.fromRGBO(22, 127, 112, 1);
 
+  // FILTER OYNASINI OCHISH
+  Future<void> openFilter(BuildContext context) async {
+    final bloc = context.read<ContractsBloc>();
+    final currentState = bloc.state;
+
+    if (currentState is! ContractsLoaded) return;
+
+    final result = await Navigator.push<FilterResult>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FilterWidget(
+          config: const FilterConfig(
+            statuses: [
+              'Paid',
+              'In process',
+              'Rejected by IQ',
+              'Rejected by Payme',
+            ],
+          ),
+          initialResult: currentState.selectedTab == 0
+              ? bloc.contractFilterResult
+              : bloc.invoiceFilterResult,
+        ),
+      ),
+    );
+
+    if (result != null) {
+      bloc.add(ApplyContractsFilter(result));
+    }
+  }
+
   void loadMore(BuildContext context) {
     context.read<ContractsBloc>().add(LoadMoreContracts());
   }
@@ -22,7 +58,9 @@ class ContractsScreen extends StatelessWidget {
   void changeTab(BuildContext context, int index) {
     final bloc = context.read<ContractsBloc>();
     final state = bloc.state;
+
     if (state is! ContractsLoaded || state.selectedTab == index) return;
+
     bloc.add(ChangeContractsTab(index));
   }
 
@@ -74,7 +112,7 @@ class ContractsScreen extends StatelessWidget {
         ccc: '№ ${item['invoice'] ?? ''}',
         ddd: item['status']?.toString() ?? '',
         eee: item['invoices']?.toString() ?? '',
-        date: item['date']?.toString() ?? '',
+        date: formatDate(item['date']),
       ),
     );
   }
@@ -85,9 +123,15 @@ class ContractsScreen extends StatelessWidget {
       color: backgroundColor,
       child: Column(
         children: [
-          const TheTopDesign(title: 'Contracts'),
+          TheTopDesign(
+            title: 'Contracts',
+            onFilterTap: () => openFilter(context),
+          ),
+
           const CalendarWidget(),
+
           const SizedBox(height: 40),
+
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -98,6 +142,7 @@ class ContractsScreen extends StatelessWidget {
                       final selectedTab = state is ContractsLoaded
                           ? state.selectedTab
                           : 0;
+
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Row(
@@ -110,6 +155,7 @@ class ContractsScreen extends StatelessWidget {
                       );
                     },
                   ),
+
                   BlocBuilder<ContractsBloc, ContractsState>(
                     builder: (context, state) {
                       if (state is ContractsLoading ||
@@ -129,13 +175,27 @@ class ContractsScreen extends StatelessWidget {
 
                         return Column(
                           children: [
-                            ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: items.length,
-                              itemBuilder: (context, index) =>
-                                  buildContractCard(context, items[index]),
-                            ),
+                            if (items.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(30),
+                                child: Text(
+                                  'No data found',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              )
+                            else
+                              ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: items.length,
+                                itemBuilder: (context, index) {
+                                  return buildContractCard(
+                                    context,
+                                    items[index],
+                                  );
+                                },
+                              ),
+
                             if (state.isLoadingMore)
                               const Padding(
                                 padding: EdgeInsets.all(20),
@@ -145,6 +205,7 @@ class ContractsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
+
                             if (!state.isLoadingMore && state.hasMore)
                               Padding(
                                 padding: const EdgeInsets.all(20),
@@ -159,6 +220,7 @@ class ContractsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ),
+
                             const SizedBox(height: 20),
                           ],
                         );

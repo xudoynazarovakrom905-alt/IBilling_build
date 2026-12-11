@@ -1,25 +1,31 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ibilling/filter/app_filter.dart';
+import 'package:ibilling/filter/filter_config.dart';
+import 'package:ibilling/filter/filter_result.dart';
+import 'package:ibilling/services/api_service.dart';
 
 import 'history_event.dart';
 import 'history_state.dart';
-import 'package:ibilling/services/api_service.dart';
 
 class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
   final ApiService apiService = ApiService();
+
+  List<Map<String, dynamic>> _allHistory = [];
+
+  List<String> _selectedStatuses = [];
+  DateTime? _fromDate;
+  DateTime? _toDate;
+
+  static const FilterConfig _filterConfig = FilterConfig(
+    statuses: ['Paid', 'In process', 'Rejected by IQ', 'Rejected by Payme'],
+  );
 
   HistoryBloc() : super(HistoryInitial()) {
     on<LoadHistory>(_loadHistory);
     on<ChangeHistoryFilter>(_changeHistoryFilter);
   }
 
-  List<Map<String, dynamic>> _allHistory = [];
-
-  // Tanlangan filterlar
-  List<String> _selectedStatuses = [];
-  DateTime? _fromDate;
-  DateTime? _toDate;
-
-  // HISTORY API'DAN YUKLASH
+  // HISTORY MA'LUMOTLARINI YUKLASH
   Future<void> _loadHistory(
     LoadHistory event,
     Emitter<HistoryState> emit,
@@ -38,111 +44,68 @@ class HistoryBloc extends Bloc<HistoryEvent, HistoryState> {
       _allHistory = contracts.map((contract) {
         final contractData = Map<String, dynamic>.from(contract);
 
-        // Contractga tegishli invoice topish
+        final contractNumber = contractData['number'];
+
         final relatedInvoice = invoices.firstWhere(
           (invoice) =>
-              invoice['number'].toString() ==
-              contractData['contractNumber'].toString(),
+              invoice['contractNumber']?.toString() ==
+              contractNumber?.toString(),
           orElse: () => <String, dynamic>{},
         );
 
         return {
-          'number': contractData['contractNumber'] ?? '',
+          'number': contractData['number'] ?? '',
           'status': contractData['status'] ?? '',
-          'fish': relatedInvoice['fish'] ?? '',
+          'fish': contractData['fish'] ?? '',
           'amount': contractData['amount'] ?? '',
-          'invoice': contractData['number'] ?? '',
-          'invoices': relatedInvoice['invoices'] ?? 0,
+          'invoice': relatedInvoice['number'] ?? '',
+          'invoices': contractData['invoices'] ?? 0,
           'date': contractData['date'] ?? '',
         };
       }).toList();
 
       _applyFilters(emit);
     } catch (e) {
-      emit(HistoryError(e.toString(), message: ''));
+      emit(HistoryError(e.toString(), message: e.toString()));
     }
   }
 
-  // FILTER O'ZGARISHI
+  // FILTER NATIJASINI QABUL QILISH
   void _changeHistoryFilter(
     ChangeHistoryFilter event,
     Emitter<HistoryState> emit,
   ) {
-    _selectedStatuses = event.statuses;
+    _selectedStatuses = List<String>.from(event.statuses);
     _fromDate = event.fromDate;
     _toDate = event.toDate;
 
     _applyFilters(emit);
   }
 
-  // FILTER LOGIKASI
+  // FILTERLARNI KARTALARGA QO'LLASH
   void _applyFilters(Emitter<HistoryState> emit) {
-    final filteredHistory = _allHistory.where((item) {
-      final status = item['status']?.toString() ?? '';
+    final result = FilterResult(
+      statuses: _selectedStatuses,
+      fromDate: _fromDate,
+      toDate: _toDate,
+    );
 
-      // STATUS FILTER
-      if (_selectedStatuses.isNotEmpty && !_selectedStatuses.contains(status)) {
-        return false;
-      }
-
-      // DATE FILTER
-      final date = _parseDate(item['date']?.toString() ?? '');
-
-      if (date == null) return false;
-
-      if (_fromDate != null) {
-        final start = DateTime(
-          _fromDate!.year,
-          _fromDate!.month,
-          _fromDate!.day,
-        );
-
-        if (date.isBefore(start)) return false;
-      }
-
-      if (_toDate != null) {
-        final end = DateTime(
-          _toDate!.year,
-          _toDate!.month,
-          _toDate!.day,
-          23,
-          59,
-          59,
-        );
-
-        if (date.isAfter(end)) return false;
-      }
-
-      return true;
-    }).toList();
+    final filteredHistory = AppFilter.apply(
+      data: _allHistory,
+      config: _filterConfig,
+      result: result,
+      statusKey: 'status',
+      dateKey: 'date',
+    );
 
     emit(
       HistoryLoaded(
-        allHistory: _allHistory,
+        allHistory: List<Map<String, dynamic>>.from(_allHistory),
         filteredHistory: filteredHistory,
-        selectedStatuses: List.from(_selectedStatuses),
+        selectedStatuses: List<String>.from(_selectedStatuses),
         fromDate: _fromDate,
         toDate: _toDate,
       ),
     );
-  }
-
-  // SANANI O'QISH
-  DateTime? _parseDate(String value) {
-    try {
-      if (value.contains('.')) {
-        final parts = value.split('.');
-
-        return DateTime(
-          int.parse(parts[2]),
-          int.parse(parts[1]),
-          int.parse(parts[0]),
-        );
-      }
-
-      return DateTime.parse(value);
-    } catch (_) {
-      return null;
-    }
   }
 }
