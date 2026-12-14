@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_bloc.dart';
 import 'package:ibilling/screens/contracts/bloc/contract_event.dart';
+import 'package:ibilling/screens/contracts/bloc/contract_state.dart';
 import 'package:ibilling/screens/contracts/home/the_top_design.dart';
 import 'package:ibilling/widgets/bottom_buttons.dart';
 
@@ -17,6 +18,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
   final amountController = TextEditingController();
 
   String? selectedStatus;
+  int? selectedContractNumber;
 
   final Color backgroundColor = const Color.fromRGBO(12, 12, 12, 1);
   final Color borderColor = const Color.fromRGBO(55, 55, 55, 1);
@@ -25,6 +27,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
   final Color accentColor = const Color.fromRGBO(22, 127, 112, 1);
 
   bool isSaving = false;
+
   @override
   void dispose() {
     serviceNameController.dispose();
@@ -34,7 +37,8 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
 
   // INVOICE SAQLASH
   Future<void> saveInvoice() async {
-    if (serviceNameController.text.trim().isEmpty ||
+    if (selectedContractNumber == null ||
+        serviceNameController.text.trim().isEmpty ||
         amountController.text.trim().isEmpty ||
         selectedStatus == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -50,11 +54,11 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
     try {
       final invoiceData = {
         'number': DateTime.now().millisecondsSinceEpoch % 1000000,
+        'contractNumber': selectedContractNumber!,
         'serviceName': serviceNameController.text.trim(),
         'amount': amountController.text.trim(),
         'status': selectedStatus!,
         'date': DateTime.now().toString().substring(0, 10),
-        'createdAt': DateTime.now().toString(),
       };
 
       final event = CreateInvoice(invoiceData);
@@ -117,6 +121,58 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
       keyboardType: keyboardType,
       style: TextStyle(color: textColor, fontSize: 12),
       decoration: inputDecoration(),
+    );
+  }
+
+  Widget buildContractDropdown() {
+    return BlocBuilder<ContractsBloc, ContractsState>(
+      builder: (context, state) {
+        final contracts = context.read<ContractsBloc>().availableContracts;
+
+        if (contracts.isEmpty) {
+          return const Text(
+            'Avval contract yarating',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
+          );
+        }
+
+        final selectedExists = contracts.any(
+          (contract) =>
+              (contract['number'] as num?)?.toInt() == selectedContractNumber,
+        );
+
+        return DropdownButtonFormField<int>(
+          value: selectedExists ? selectedContractNumber : null,
+          isExpanded: true,
+          dropdownColor: const Color.fromRGBO(45, 45, 48, 1),
+          icon: const Icon(
+            Icons.arrow_drop_down_circle,
+            color: Color.fromRGBO(100, 100, 100, 1),
+            size: 18,
+          ),
+          decoration: inputDecoration(),
+          style: TextStyle(color: textColor, fontSize: 12),
+          hint: const Text(
+            'Contractni tanlang',
+            style: TextStyle(color: Colors.white54, fontSize: 12),
+          ),
+          items: contracts.map((contract) {
+            final number = (contract['number'] as num?)?.toInt();
+            return DropdownMenuItem<int>(
+              value: number,
+              child: Text(
+                '№ ${number ?? ''} — ${contract['fish'] ?? ''}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }).where((item) => item.value != null).toList(),
+          onChanged: (value) {
+            setState(() {
+              selectedContractNumber = value;
+            });
+          },
+        );
+      },
     );
   }
 
@@ -203,6 +259,11 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    buildLabel('Contract'),
+                    buildContractDropdown(),
+
+                    const SizedBox(height: 12),
+
                     buildLabel('Xizmat nomi'),
                     buildTextField(serviceNameController),
 
@@ -219,7 +280,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                     buildLabel('Status of the invoice'),
                     buildStatusDropdown(),
 
-                    SizedBox(height: 20),
+                    const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
                       height: 40,
