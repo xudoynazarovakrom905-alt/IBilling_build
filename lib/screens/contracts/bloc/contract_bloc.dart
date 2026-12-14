@@ -5,7 +5,6 @@ import '../../../filter/app_filter.dart';
 import '../../../filter/filter_config.dart';
 import '../../../filter/filter_result.dart';
 import '../../../services/api_service.dart';
-import '../../../services/deleted_sms_storage.dart';
 import 'contract_event.dart';
 import 'contract_state.dart';
 
@@ -16,14 +15,12 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
   List<Map<String, dynamic>> _allInvoices = [];
 
   static const int pageSize = 3;
-  
-
-  FilterResult get contractFilterResult => _contractFilter;
-
-  FilterResult get invoiceFilterResult => _invoiceFilter;
 
   FilterResult _contractFilter = const FilterResult();
   FilterResult _invoiceFilter = const FilterResult();
+
+  FilterResult get contractFilterResult => _contractFilter;
+  FilterResult get invoiceFilterResult => _invoiceFilter;
 
   static const FilterConfig _filterConfig = FilterConfig(
     statuses: ['Paid', 'In process', 'Rejected by IQ', 'Rejected by Payme'],
@@ -71,19 +68,14 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         apiService.getInvoices(),
       ]);
 
-      final deletedIds = await DeletedSmsStorage.getDeletedIds();
-
       _allContracts = results[0]
-          .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => !deletedIds.contains(item['id'].toString()))
+          .map((item) => Map<String, dynamic>.from(item))
           .toList();
 
       _allInvoices = results[1]
-          .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => !deletedIds.contains(item['id'].toString()))
+          .map((item) => Map<String, dynamic>.from(item))
           .toList();
 
-      // Yangi ma'lumot yuklanganda eski filterlarni tozalash
       _contractFilter = const FilterResult();
       _invoiceFilter = const FilterResult();
 
@@ -160,7 +152,6 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
           : current.invoices;
 
       final nextItems = allItems.skip(currentItems.length).toList();
-
       final updatedItems = [...currentItems, ...nextItems];
 
       emit(
@@ -175,6 +166,7 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
       );
     } catch (e) {
       emit(current.copyWith(isLoadingMore: false));
+      debugPrint('Load more error: $e');
     }
   }
 
@@ -219,7 +211,9 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
 
         emit(
           current.copyWith(
-            contracts: filtered.take(pageSize).toList(),
+            contracts: current.selectedTab == 0
+                ? filtered.take(pageSize).toList()
+                : current.contracts,
             hasMore: current.selectedTab == 0
                 ? filtered.length > pageSize
                 : current.hasMore,
@@ -229,11 +223,11 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
 
       event.completer.complete(createdContract);
     } catch (e, stackTrace) {
-      event.completer.completeError(e, stackTrace);
-
-      if (state is! ContractsLoaded) {
-        emit(ContractsError(e.toString()));
+      if (!event.completer.isCompleted) {
+        event.completer.completeError(e, stackTrace);
       }
+
+      debugPrint('Create contract error: $e');
     }
   }
 
@@ -253,7 +247,9 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
 
         emit(
           current.copyWith(
-            invoices: filtered.take(pageSize).toList(),
+            invoices: current.selectedTab == 1
+                ? filtered.take(pageSize).toList()
+                : current.invoices,
             hasMore: current.selectedTab == 1
                 ? filtered.length > pageSize
                 : current.hasMore,
@@ -263,11 +259,11 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
 
       event.completer.complete(createdInvoice);
     } catch (e, stackTrace) {
-      event.completer.completeError(e, stackTrace);
-
-      if (state is! ContractsLoaded) {
-        emit(ContractsError(e.toString()));
+      if (!event.completer.isCompleted) {
+        event.completer.completeError(e, stackTrace);
       }
+
+      debugPrint('Create invoice error: $e');
     }
   }
 
@@ -276,8 +272,10 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
     Emitter<ContractsState> emit,
   ) async {
     try {
-      await DeletedSmsStorage.deleteSms(event.id);
+      // Avval Supabase bazasidan o'chiramiz
+      await apiService.deleteContract(event.id);
 
+      // Muvaffaqiyatli o'chirilgandan keyin lokal ro'yxatdan chiqaramiz
       _allContracts.removeWhere(
         (item) => item['id'].toString() == event.id.toString(),
       );
@@ -295,7 +293,7 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         );
       }
     } catch (e) {
-      debugPrint('Delete contract error: $e');
+      debugPrint('Supabase delete contract error: $e');
     }
   }
 }

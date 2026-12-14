@@ -1,88 +1,69 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://00ceefe9f02201ca.mokky.dev';
+  final SupabaseClient _supabase = Supabase.instance.client;
 
-  Future<List<dynamic>> getData(String endpoint) async {
-    final url = Uri.parse('$baseUrl/$endpoint');
-    final response = await http.get(url);
+  // CONTRACTS
+  Future<List<dynamic>> getContracts() async {
+    final response = await _supabase
+        .from('contracts')
+        .select()
+        .order('id', ascending: false);
 
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
-    } else {
-      throw Exception('API error: ${response.statusCode}');
-    }
+    return response;
   }
 
-  Future<List<dynamic>> getContracts() {
-    return getData('contracts');
+  // INVOICES
+  Future<List<dynamic>> getInvoices() async {
+    final response = await _supabase
+        .from('invoices')
+        .select()
+        .order('id', ascending: false);
+
+    return response;
   }
 
-  Future<List<dynamic>> getInvoices() {
-    return getData('invoices');
-  }
-
+  // CREATE CONTRACT
   Future<Map<String, dynamic>> createContract(Map<String, dynamic> data) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/contracts'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(data),
-    );
+    final response = await _supabase
+        .from('contracts')
+        .insert(data)
+        .select()
+        .single();
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
-    } else {
-      throw Exception('Contract yaratilmadi: ${response.statusCode}');
-    }
+    return Map<String, dynamic>.from(response);
   }
 
+  // CREATE INVOICE
   Future<Map<String, dynamic>> createInvoice(
     Map<String, dynamic> invoice,
   ) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/invoices'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(invoice),
-    );
+    final response = await _supabase
+        .from('invoices')
+        .insert(invoice)
+        .select()
+        .single();
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
-    } else {
-      throw Exception('Invoice yaratilmadi: ${response.body}');
-    }
+    return Map<String, dynamic>.from(response);
   }
-  
 
+  // DELETE CONTRACT
   Future<void> deleteContract(dynamic id) async {
-    final response = await http.delete(Uri.parse('$baseUrl/contracts/$id'));
-
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception("Contract o'chirilmadi: ${response.statusCode}");
-    }
+    await _supabase.from('contracts').delete().eq('id', id);
   }
 
+  // DELETE INVOICE
   Future<void> deleteInvoice(dynamic id) async {
-    final response = await http.delete(Uri.parse('$baseUrl/invoices/$id'));
-
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception("Invoice o'chirilmadi: ${response.statusCode}");
-    }
+    await _supabase.from('invoices').delete().eq('id', id);
   }
 
+  // DELETE ALL CONTRACTS
   Future<void> deleteAllContracts() async {
-    final contracts = await getContracts();
-
-    for (final contract in contracts) {
-      await deleteContract(contract['id']);
-    }
+    await _supabase.from('contracts').delete().neq('id', -1);
   }
 
+  // DELETE ALL INVOICES
   Future<void> deleteAllInvoices() async {
-    final invoices = await getInvoices();
-
-    for (final invoice in invoices) {
-      await deleteInvoice(invoice['id']);
-    }
+    await _supabase.from('invoices').delete().neq('id', -1);
   }
 }

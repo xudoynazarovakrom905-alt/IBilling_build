@@ -33,6 +33,8 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
   }
 
   // INVOICE SAQLASH
+
+  // INVOICE SAQLASH
   Future<void> saveInvoice() async {
     if (serviceNameController.text.trim().isEmpty ||
         amountController.text.trim().isEmpty ||
@@ -54,7 +56,6 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
         'amount': amountController.text.trim(),
         'status': selectedStatus!,
         'date': DateTime.now().toString().substring(0, 10),
-        'createdAt': DateTime.now().toString(),
       };
 
       final event = CreateInvoice(invoiceData);

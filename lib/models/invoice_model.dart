@@ -1,43 +1,43 @@
-class ContractModel {
+class InvoiceModel {
   final int? id;
   final int number;
-  final String fish;
+  final int contractNumber;
   final String amount;
-  final int invoice;
-  final int invoices;
-  final String status;
   final String date;
-  final String address;
-  final String organizationType;
-  final String createdAt;
+  final String description;
+  final String status;
 
-  ContractModel({
+  InvoiceModel({
     this.id,
     required this.number,
-    required this.fish,
+    required this.contractNumber,
     required this.amount,
-    required this.invoice,
-    required this.invoices,
-    required this.status,
     required this.date,
-    required this.address,
-    required this.organizationType,
-    required this.createdAt,
+    required this.description,
+    required this.status,
   });
 
-  factory ContractModel.fromJson(Map<String, dynamic> json) {
-    return ContractModel(
-      id: json['id'],
-      number: json['number'] ?? 0,
-      fish: json['fish'] ?? '',
-      amount: json['amount'] ?? '',
-      invoice: json['invoice'] ?? 0,
-      invoices: json['invoices'] ?? 0,
-      status: json['status'] ?? '',
-      date: json['date'] ?? '',
-      address: json['address'] ?? '',
-      organizationType: json['organizationType'] ?? '',
-      createdAt: json['createdAt'] ?? '',
+  factory InvoiceModel.fromJson(Map<String, dynamic> json) {
+    return InvoiceModel(
+      id: (json['id'] as num?)?.toInt(),
+      number: (json['number'] as num?)?.toInt() ?? 0,
+      contractNumber: (json['contractNumber'] as num?)?.toInt() ?? 0,
+      amount: json['amount']?.toString() ?? '',
+      date: json['date']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      if (id != null) 'id': id,
+      'number': number,
+      'contractNumber': contractNumber,
+      'amount': amount,
+      'date': date,
+      'description': description,
+      'status': status,
+    };
   }
 }
