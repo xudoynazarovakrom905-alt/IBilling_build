@@ -15,6 +15,10 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
   List<Map<String, dynamic>> _allInvoices = [];
 
   static const int pageSize = 3;
+
+  List<Map<String, dynamic>> get availableContracts =>
+      List.unmodifiable(_allContracts);
+
   
 
   FilterResult get contractFilterResult => _contractFilter;
