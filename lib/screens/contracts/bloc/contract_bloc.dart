@@ -5,7 +5,6 @@ import '../../../filter/app_filter.dart';
 import '../../../filter/filter_config.dart';
 import '../../../filter/filter_result.dart';
 import '../../../services/api_service.dart';
-import '../../../services/deleted_sms_storage.dart';
 import 'contract_event.dart';
 import 'contract_state.dart';
 
@@ -71,16 +70,12 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         apiService.getInvoices(),
       ]);
 
-      final deletedIds = await DeletedSmsStorage.getDeletedIds();
-
       _allContracts = results[0]
           .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => !deletedIds.contains(item['id'].toString()))
           .toList();
 
       _allInvoices = results[1]
           .map((e) => Map<String, dynamic>.from(e))
-          .where((item) => !deletedIds.contains(item['id'].toString()))
           .toList();
 
       // Yangi ma'lumot yuklanganda eski filterlarni tozalash
@@ -276,7 +271,7 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
     Emitter<ContractsState> emit,
   ) async {
     try {
-      await DeletedSmsStorage.deleteSms(event.id);
+      await apiService.deleteContract(event.id);
 
       _allContracts.removeWhere(
         (item) => item['id'].toString() == event.id.toString(),
@@ -295,7 +290,7 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         );
       }
     } catch (e) {
-      debugPrint('Delete contract error: $e');
+      debugPrint('Supabase delete contract error: $e');
     }
   }
 }
