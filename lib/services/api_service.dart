@@ -1,75 +1,75 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://00ceefe9f02201ca.mokky.dev';
+  final SupabaseClient _client = Supabase.instance.client;
 
-  Future<List<dynamic>> getData(String endpoint) async {
-    final url = Uri.parse('$baseUrl/$endpoint');
-    final response = await http.get(url);
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
-    } else {
-      throw Exception('API error: ${response.statusCode}');
-    }
+  // CONTRACTS — GET
+  Future<List<dynamic>> getContracts() async {
+    return await _client
+        .from('contracts')
+        .select()
+        .order('id', ascending: false);
   }
 
-  Future<List<dynamic>> getContracts() {
-    return getData('contracts');
-  }
-
-  Future<List<dynamic>> getInvoices() {
-    return getData('invoices');
-  }
-
-  Future<Map<String, dynamic>> createContract(Map<String, dynamic> data) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/contracts'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(data),
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
-    } else {
-      throw Exception('Contract yaratilmadi: ${response.statusCode}');
-    }
-  }
-
-  Future<Map<String, dynamic>> createInvoice(
-    Map<String, dynamic> invoice,
+  // CONTRACTS — POST
+  Future<Map<String, dynamic>> createContract(
+    Map<String, dynamic> data,
   ) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/invoices'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(invoice),
-    );
+    final contract = Map<String, dynamic>.from(data);
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return Map<String, dynamic>.from(jsonDecode(response.body));
-    } else {
-      throw Exception('Invoice yaratilmadi: ${response.body}');
-    }
+    contract.remove('id');
+    contract.remove('inn');
+
+    final response = await _client
+        .from('contracts')
+        .insert(contract)
+        .select()
+        .single();
+
+    return Map<String, dynamic>.from(response);
   }
-  
 
+  // CONTRACTS — DELETE
   Future<void> deleteContract(dynamic id) async {
-    final response = await http.delete(Uri.parse('$baseUrl/contracts/$id'));
-
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception("Contract o'chirilmadi: ${response.statusCode}");
-    }
+    await _client.from('contracts').delete().eq('id', id);
   }
 
+  // INVOICES — GET
+  Future<List<dynamic>> getInvoices() async {
+    return await _client
+        .from('invoices')
+        .select()
+        .order('id', ascending: false);
+  }
+
+  // INVOICES — POST
+  Future<Map<String, dynamic>> createInvoice(
+    Map<String, dynamic> data,
+  ) async {
+    final invoice = Map<String, dynamic>.from(data);
+
+    invoice.remove('id');
+    invoice.remove('createdAt');
+
+    if (invoice.containsKey('serviceName')) {
+      invoice['description'] = invoice.remove('serviceName');
+    }
+
+    final response = await _client
+        .from('invoices')
+        .insert(invoice)
+        .select()
+        .single();
+
+    return Map<String, dynamic>.from(response);
+  }
+
+  // INVOICES — DELETE
   Future<void> deleteInvoice(dynamic id) async {
-    final response = await http.delete(Uri.parse('$baseUrl/invoices/$id'));
-
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception("Invoice o'chirilmadi: ${response.statusCode}");
-    }
+    await _client.from('invoices').delete().eq('id', id);
   }
 
+  // BARCHA CONTRACTLARNI O'CHIRISH
   Future<void> deleteAllContracts() async {
     final contracts = await getContracts();
 
@@ -78,6 +78,7 @@ class ApiService {
     }
   }
 
+  // BARCHA INVOICELARNI O'CHIRISH
   Future<void> deleteAllInvoices() async {
     final invoices = await getInvoices();
 
