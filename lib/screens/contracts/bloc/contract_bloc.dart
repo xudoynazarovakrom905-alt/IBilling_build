@@ -16,11 +16,15 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
 
   static const int pageSize = 3;
 
-  FilterResult _contractFilter = const FilterResult();
-  FilterResult _invoiceFilter = const FilterResult();
+  List<Map<String, dynamic>> get availableContracts =>
+      List.unmodifiable(_allContracts);
 
   FilterResult get contractFilterResult => _contractFilter;
+
   FilterResult get invoiceFilterResult => _invoiceFilter;
+
+  FilterResult _contractFilter = const FilterResult();
+  FilterResult _invoiceFilter = const FilterResult();
 
   static const FilterConfig _filterConfig = FilterConfig(
     statuses: ['Paid', 'In process', 'Rejected by IQ', 'Rejected by Payme'],
@@ -221,7 +225,9 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         );
       }
 
-      event.completer.complete(createdContract);
+      if (!event.completer.isCompleted) {
+        event.completer.complete(createdContract);
+      }
     } catch (e, stackTrace) {
       if (!event.completer.isCompleted) {
         event.completer.completeError(e, stackTrace);
@@ -257,7 +263,9 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
         );
       }
 
-      event.completer.complete(createdInvoice);
+      if (!event.completer.isCompleted) {
+        event.completer.complete(createdInvoice);
+      }
     } catch (e, stackTrace) {
       if (!event.completer.isCompleted) {
         event.completer.completeError(e, stackTrace);
@@ -272,10 +280,10 @@ class ContractsBloc extends Bloc<ContractsEvent, ContractsState> {
     Emitter<ContractsState> emit,
   ) async {
     try {
-      // Avval Supabase bazasidan o'chiramiz
+      // Avval Supabase bazasidan o'chiramiz.
       await apiService.deleteContract(event.id);
 
-      // Muvaffaqiyatli o'chirilgandan keyin lokal ro'yxatdan chiqaramiz
+      // Muvaffaqiyatli o'chirilgandan keyin lokal ro'yxatdan chiqaramiz.
       _allContracts.removeWhere(
         (item) => item['id'].toString() == event.id.toString(),
       );

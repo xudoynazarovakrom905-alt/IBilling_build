@@ -117,6 +117,23 @@ class ContractsScreen extends StatelessWidget {
     );
   }
 
+  Widget buildInvoiceCard(Map<String, dynamic> item) {
+    return ContractsAndIncoiveScreen(
+      nomber: '№ ${item['number'] ?? ''}',
+      fish: 'Service:',
+      amount: 'Amount:',
+      lastInvoice: 'Contract:',
+      aaa: item['description']?.toString() ??
+          item['serviceName']?.toString() ??
+          '',
+      bbb: item['amount']?.toString() ?? '',
+      ccc: '№ ${item['contractNumber'] ?? ''}',
+      ddd: item['status']?.toString() ?? '',
+      eee: '',
+      date: formatDate(item['date']),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -189,6 +206,10 @@ class ContractsScreen extends StatelessWidget {
                                 physics: const NeverScrollableScrollPhysics(),
                                 itemCount: items.length,
                                 itemBuilder: (context, index) {
+                                  if (state.selectedTab == 1) {
+                                    return buildInvoiceCard(items[index]);
+                                  }
+
                                   return buildContractCard(
                                     context,
                                     items[index],
