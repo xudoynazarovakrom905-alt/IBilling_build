@@ -10,7 +10,7 @@ import 'package:ibilling/screens/histories/history_bloc.dart';
 import 'package:ibilling/screens/single/saved_cubit.dart';
 
 // Kalitni kodga yozmaymiz. Ilovani --dart-define orqali ishga tushiramiz.
-const String supabaseUrl = 'https://ewbqcvgnwiewbbdwgdzd.supabase.co';
+const String supabaseUrl = 'https://zfzgnhxeoackukkcaogh.supabase.co';
 const String supabasePublishableKey = String.fromEnvironment(
   'SUPABASE_PUBLISHABLE_KEY',
 );
