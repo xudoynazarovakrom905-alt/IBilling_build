@@ -9,12 +9,25 @@ import 'package:ibilling/screens/contracts/home/main_screen.dart';
 import 'package:ibilling/screens/histories/history_bloc.dart';
 import 'package:ibilling/screens/single/saved_cubit.dart';
 
+// Kalitni kodga yozmaymiz. Ilovani --dart-define orqali ishga tushiramiz.
+const String supabaseUrl = 'https://ewbqcvgnwiewbbdwgdzd.supabase.co';
+const String supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  if (supabasePublishableKey.isEmpty) {
+    throw StateError(
+      'SUPABASE_PUBLISHABLE_KEY topilmadi. '
+      'Ilovani --dart-define=SUPABASE_PUBLISHABLE_KEY=... bilan ishga tushiring.',
+    );
+  }
+
   await Supabase.initialize(
-    url: 'https://ewbqcvgnwiewbbdwgdzd.supabase.co',
-    publishableKey: 'sb_publishable_HAQIQIY_KALITING',
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
   );
 
   runApp(const MyApp());
