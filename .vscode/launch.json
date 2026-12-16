@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        
+        {
+            "name": "IBilling_rebuild",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "chrome",
+            "toolArgs": [
+                "--dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_6e69H23BuLbmh5uvLlBNHA_xjwSi5u7"
+            ]
+        }
+    ]
+}
